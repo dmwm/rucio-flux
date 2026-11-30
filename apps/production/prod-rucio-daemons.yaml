@@ -13,6 +13,7 @@ tracerKronosCount: 3
 judgeCleanerCount: 2
 replicaRecovererCount: 1
 minosTemporaryExpirationCount: 1
+rseDecommissionerCount: 1
 
 replicaRecoverer:
   activeMode: true
@@ -26,6 +27,26 @@ replicaRecoverer:
       memory: 1Gi
     requests:
       memory: 400Mi
+
+rseDecommissioner:
+  extraSecretMounts:
+    - secretFullName: 8581-decommissioner-patch
+      mountPath: /patch/8581-decommissioner.patch
+      subPath: 8581-decommissioner.patch
+  resources:
+    requests:
+      memory: 500Mi
+    limits:
+      memory: 1Gi
+  podAnnotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+  additionalEnvs:
+    - name: X509_USER_PROXY
+      value: "/opt/proxy/x509up"
+  config:
+    rse-decommissioner:
+      custom_profile: "cms_decommissioner"
 
 reaper:
   threads: 4
