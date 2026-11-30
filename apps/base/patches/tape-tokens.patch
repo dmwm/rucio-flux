@@ -1,19 +1,8 @@
 diff --git a/lib/rucio/transfertool/fts3.py b/lib/rucio/transfertool/fts3.py
-index 7aef2ac82..850ae2860 100644
+index 7aef2ac82..a8c92b595 100644
 --- a/lib/rucio/transfertool/fts3.py
 +++ b/lib/rucio/transfertool/fts3.py
-@@ -312,6 +312,10 @@ def _use_tokens(transfer_hop: "DirectTransfer") -> bool:
-         if (endpoint.rse.attributes.get(RseAttr.OIDC_SUPPORT) is not True
-                 or endpoint.scheme != 'davs'):
-             return False
-+    # Prohibit staging from tape with tokens.
-+    for endpoint in transfer_hop.sources:
-+        if endpoint.rse.is_tape_or_staging_required():
-+            return False
-     return True
- 
- 
-@@ -1056,6 +1060,8 @@ class FTS3Transfertool(Transfertool):
+@@ -1056,6 +1056,8 @@ class FTS3Transfertool(Transfertool):
          :param timeout:      Timeout in seconds.
          :returns:            FTS transfer identifier.
          """
@@ -22,7 +11,7 @@ index 7aef2ac82..850ae2860 100644
          files = []
          for transfer in transfers:
              files.append(self._file_from_transfer(transfer, job_params))
-@@ -1068,12 +1074,28 @@ class FTS3Transfertool(Transfertool):
+@@ -1068,12 +1070,33 @@ class FTS3Transfertool(Transfertool):
          transfer_id = None
          expected_transfer_id = None
          if self.deterministic_id:
@@ -38,16 +27,21 @@ index 7aef2ac82..850ae2860 100644
 +        # distributed rules (if using the default ‘rule’ group policy in the
 +        # Submitter).
 +
-+        if (self.token and 'archive_timeout' in job_params):
++        if self.token and job_params.get('bring_online'):
++            rse_id = files[0]['metadata']['src_rse_id']
++            audience = determine_audience_for_rse(rse_id=rse_id)
++            stage_scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.stage:/store'])
++            job_params['stage_access_token'] = request_token(audience, stage_scope)
++            # FIXME: Remove `storage.read` once `storage.poll` is supported by all sites.
++            poll_scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.poll:/store', 'storage.read:/store'])
++            job_params['stage_poll_access_token'] = request_token(audience, poll_scope)
++
++        if self.token and job_params.get('archive_timeout'):
 +            rse_id = files[-1]['metadata']['dest_rse_id']
 +            audience = determine_audience_for_rse(rse_id=rse_id)
-+            # FIXME: Replace scope with `storage.poll` once supported by IAM and all sites.
-+            scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.read:/store'])
-+            poll_token = request_token(audience, scope)
-+            if poll_token:
-+                job_params['archive_poll_access_token'] = poll_token
-+            else:
-+                self.logger(logging.WARNING, 'Could not get archive poll token for RSE %s (aud=%s, scope=%s)', rse_id, audience, scope)
++            # FIXME: Remove `storage.read` once `storage.poll` is supported by all sites.
++            scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.poll:/store', 'storage.read:/store'])
++            job_params['archive_poll_access_token'] = request_token(audience, scope)
 +
          # bulk submission
          params_dict = {'files': files, 'params': job_params}
