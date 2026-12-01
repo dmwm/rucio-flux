@@ -15,6 +15,9 @@ secretMounts:
   - secretFullName: 7690-audience-patch
     mountPath: /patch/7690-audience.patch
     subPath: 7690-audience.patch
+  - secretFullName: tape-tokens-patch
+    mountPath: /patch/tape-tokens.patch
+    subPath: tape-tokens.patch
   - secretFullName: 8316-deep-patch
     mountPath: /patch/8316-deep.patch
     subPath: 8316-deep.patch
