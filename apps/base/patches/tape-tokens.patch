@@ -1,0 +1,52 @@
+diff --git a/lib/rucio/transfertool/fts3.py b/lib/rucio/transfertool/fts3.py
+index 7aef2ac82..a8c92b595 100644
+--- a/lib/rucio/transfertool/fts3.py
++++ b/lib/rucio/transfertool/fts3.py
+@@ -1056,6 +1056,8 @@ class FTS3Transfertool(Transfertool):
+         :param timeout:      Timeout in seconds.
+         :returns:            FTS transfer identifier.
+         """
++        job_params = job_params.copy()
++
+         files = []
+         for transfer in transfers:
+             files.append(self._file_from_transfer(transfer, job_params))
+@@ -1068,12 +1070,37 @@ class FTS3Transfertool(Transfertool):
+         transfer_id = None
+         expected_transfer_id = None
+         if self.deterministic_id:
+-            job_params = job_params.copy()
+             job_params["id_generator"] = "deterministic"
+             job_params["sid"] = files[0]['metadata']['request_id']
+             expected_transfer_id = self.__get_deterministic_id(job_params["sid"])
+             self.logger(logging.DEBUG, "Submit bulk transfers in deterministic mode, sid %s, expected transfer id: %s", job_params["sid"], expected_transfer_id)
+ 
++        # For tape operations, the tokens are at the level of an FTS job.
++        # Consequently, the source (or destination) RSE of all files must be
++        # identical. In this preliminary phase, it is required to avoid
++        # distributed rules (if using the default ‘rule’ group policy in the
++        # Submitter).
++
++        if self.token and job_params.get('bring_online'):
++            rse_id = files[0]['metadata']['src_rse_id']
++            audience = determine_audience_for_rse(rse_id=rse_id)
++            stage_scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.stage:/store'])
++            job_params['stage_access_token'] = request_token(audience, stage_scope)
++            # FIXME: Remove `storage.read` once `storage.poll` is supported by all sites.
++            # FIXME: CMS IAM does not issue `storage.poll` to Rucio yet. Once it does, use the commented line instead.
++            # poll_scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.poll:/store', 'storage.read:/store'])
++            poll_scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.read:/store'])
++            job_params['stage_poll_access_token'] = request_token(audience, poll_scope)
++
++        if self.token and job_params.get('archive_timeout'):
++            rse_id = files[-1]['metadata']['dest_rse_id']
++            audience = determine_audience_for_rse(rse_id=rse_id)
++            # FIXME: Remove `storage.read` once `storage.poll` is supported by all sites.
++            # FIXME: CMS IAM does not issue `storage.poll` to Rucio yet. Once it does, use the commented line instead.
++            # scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.poll:/store', 'storage.read:/store'])
++            scope = determine_scope_for_rse(rse_id=rse_id, scopes=[], extra_scopes=['offline_access', 'storage.read:/store'])
++            job_params['archive_poll_access_token'] = request_token(audience, scope)
++
+         # bulk submission
+         params_dict = {'files': files, 'params': job_params}
+         params_str = json.dumps(params_dict, cls=APIEncoder)
