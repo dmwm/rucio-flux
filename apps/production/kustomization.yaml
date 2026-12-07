@@ -18,6 +18,7 @@ resources:
   - ../options/tier1-reaper 
   - ../options/tape-reaper
   - ../options/loadtest-daemons
+  - ../options/dc-daemons
   - ../options/loadtest
   - ../base/patches
   - ../base/configs
@@ -40,6 +41,9 @@ configMapGenerator:
   - name: loadtest-rucio-daemons
     files:
       - values.yaml=loadtest-rucio-daemons.yaml
+  - name: dc-rucio-daemons
+    files:
+      - values.yaml=dc-rucio-daemons.yaml
   - name: tier0-reaper-rucio-daemons
     files:
       - values.yaml=tier0-reaper-rucio-daemons.yaml
