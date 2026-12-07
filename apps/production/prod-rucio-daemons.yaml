@@ -2,7 +2,8 @@
 reaperCount: 8
 judgeInjectorCount: 2
 judgeRepairerCount: 2
-conveyorTransferSubmitterCount: 4
+# Total submitters (these + 1 in dc-rucio-daemons.yaml) is limited by Oracle SESSIONS_PER_USER: 8 caused ORA-02391 on 2026-12-07
+conveyorTransferSubmitterCount: 3
 conveyorPollerCount: 4
 conveyorReceiverCount: 2
 conveyorFinisherCount: 4
@@ -68,6 +69,9 @@ conveyorPoller:
       memory: 400Mi
 
 conveyorTransferSubmitter:
+  # Same as the base list without 'Data Challenge', which has its own submitter (dc-rucio-daemons.yaml)
+  activities:
+    "'Data Consolidation' 'Recovery' 'Data Brokering' 'Data rebalancing' 'Data Rebalancing' 'Debug' 'Express' 'Group Subscriptions' 'Production Input' 'Production Output' 'Analysis Input' 'Analysis Output' 'Staging' 'T0 Export' 'T0 Tape' 'Upload/Download (Job)' 'Upload/Download (User)' 'User Subscriptions' 'User AutoApprove' 'Analysis TapeRecall' 'Manual Transfers'"
   groupBulk: 200
   bulk: 400
   sleepTime: 60
