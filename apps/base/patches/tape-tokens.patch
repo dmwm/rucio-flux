@@ -11,7 +11,7 @@ index 7aef2ac82..a8c92b595 100644
          files = []
          for transfer in transfers:
              files.append(self._file_from_transfer(transfer, job_params))
-@@ -1068,12 +1070,37 @@ class FTS3Transfertool(Transfertool):
+@@ -1068,12 +1070,33 @@ class FTS3Transfertool(Transfertool):
          transfer_id = None
          expected_transfer_id = None
          if self.deterministic_id:
