@@ -62,3 +62,7 @@ persistentVolumes:
   grid-cern-ch:
     name: csi-cvmfs-grid-pvc
     mountPath: /cvmfs/grid.cern.ch
+
+additionalEnvs:
+  - name: RUCIO_SSL_PROTOCOL
+    value: "+TLSv1.2 +TLSv1.3"
