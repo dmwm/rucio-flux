@@ -22,6 +22,7 @@ resources:
   - ../options/loadtest
   - ../base/patches
   - ../base/configs
+  - prod-rucio-sa-read-only.yaml
 # Not ready yet
 #  - ../options/globus-daemons
 
