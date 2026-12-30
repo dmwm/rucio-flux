@@ -5,7 +5,7 @@ ingress:
 
 config:
   common:
-    loglevel: "INFO"
+    loglevel: "WARNING"
 
 httpd_config:
   legacy_dn: "False"
