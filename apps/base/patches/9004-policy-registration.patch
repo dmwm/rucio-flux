@@ -1,5 +1,5 @@
 diff --git a/lib/rucio/common/plugins.py b/lib/rucio/common/plugins.py
-index d1c2416c8..3e2d8dfad 100644
+index d1c2416c8..1dfbb2de4 100644
 --- a/lib/rucio/common/plugins.py
 +++ b/lib/rucio/common/plugins.py
 @@ -15,6 +15,7 @@
@@ -10,12 +10,10 @@ index d1c2416c8..3e2d8dfad 100644
  from configparser import NoOptionError, NoSectionError
  from typing import TYPE_CHECKING, Any, Optional, TypeVar
 
-@@ -76,13 +77,12 @@ class PolicyPackageAlgorithms:
-         - the value is a dictionary of algorithm names and their callables
+@@ -77,12 +78,20 @@ class PolicyPackageAlgorithms:
      """
      _ALGORITHMS: dict[POLICY_ALGORITHM_TYPES_LITERAL, dict[str, 'Callable[..., Any]']] = {}
--    _loaded_policy_modules = False
-+    _loaded_policy_modules: set[tuple[str, str]] = set()
+     _loaded_policy_modules = False
 +    _policy_lock = threading.RLock()
      _default_algorithms: dict[str, Optional['Callable[..., Any]']] = {}
 
@@ -23,64 +21,25 @@ index d1c2416c8..3e2d8dfad 100644
 -        if not self._loaded_policy_modules:
 -            self._register_all_policy_package_algorithms()
 -            self._loaded_policy_modules = True
-+        self._register_all_policy_package_algorithms()
++        with PolicyPackageAlgorithms._policy_lock:
++            if PolicyPackageAlgorithms._loaded_policy_modules:
++                return
++            # Importing a policy can construct another algorithm in the same thread.
++            PolicyPackageAlgorithms._loaded_policy_modules = True
++            try:
++                self._register_all_policy_package_algorithms()
++            except Exception:
++                PolicyPackageAlgorithms._loaded_policy_modules = False
++                raise
 
      @classmethod
      def _get_default_algorithm(cls: type[PolicyPackageAlgorithmsT], algorithm_type: POLICY_ALGORITHM_TYPES_LITERAL, vo: str = "") -> Optional['Callable[..., Any]']:
-@@ -215,22 +215,38 @@ class PolicyPackageAlgorithms:
-     def _try_importing_policy(cls: type[PolicyPackageAlgorithmsT], vo: str = "") -> None:
-         try:
-             package = cls._get_policy_package_name(vo)
--            module = importlib.import_module(package)
--            check_policy_module_version(module)
--
--            if hasattr(module, 'get_algorithms'):
--                all_algorithms = module.get_algorithms()
--
--                # check that the names are correctly prefixed for multi-VO
--                if vo:
--                    for _, algorithms in all_algorithms.items():
--                        for k in algorithms.keys():
--                            if not k.lower().startswith(vo.lower()):
--                                raise InvalidAlgorithmName(k, vo)
--
--                # Updates the dictionary with the algorithms from the policy package
--                for algorithm_type, algorithm_dict in all_algorithms.items():
--                    cls._register(algorithm_type, algorithm_dict)
-+        except (NoOptionError, NoSectionError):
-+            return
-+
-+        with cls._policy_lock:
-+            key = (vo, package)
-+            if key in cls._loaded_policy_modules:
-+                return
-+            # Policy imports can construct another algorithm in the same thread.
-+            cls._loaded_policy_modules.add(key)
-+            try:
-+                cls._register_policy_package(package, vo)
-+            except (NoOptionError, NoSectionError, ImportError):
-+                cls._loaded_policy_modules.remove(key)
-+            except Exception:
-+                cls._loaded_policy_modules.remove(key)
-+                raise
+@@ -232,5 +241,7 @@ class PolicyPackageAlgorithms:
+                 for algorithm_type, algorithm_dict in all_algorithms.items():
+                     cls._register(algorithm_type, algorithm_dict)
 
 -        except (NoOptionError, NoSectionError, ImportError):
--            pass
-+    @classmethod
-+    def _register_policy_package(cls, package: str, vo: str) -> None:
-+        module = importlib.import_module(package)
-+        check_policy_module_version(module)
-+
-+        if hasattr(module, 'get_algorithms'):
-+            all_algorithms = module.get_algorithms()
-+
-+            # check that the names are correctly prefixed for multi-VO
-+            if vo:
-+                for _, algorithms in all_algorithms.items():
-+                    for k in algorithms.keys():
-+                        if not k.lower().startswith(vo.lower()):
-+                            raise InvalidAlgorithmName(k, vo)
-+
-+            # Updates the dictionary with the algorithms from the policy package
-+            for algorithm_type, algorithm_dict in all_algorithms.items():
-+                cls._register(algorithm_type, algorithm_dict)
++        except (NoOptionError, NoSectionError):
+             pass
++        except ImportError:
++            PolicyPackageAlgorithms._loaded_policy_modules = False
