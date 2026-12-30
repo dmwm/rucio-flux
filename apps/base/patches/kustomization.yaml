@@ -27,3 +27,13 @@ secretGenerator:
       disableNameSuffixHash: true
     files:
       -  8581-decommissioner.patch
+  - name: 9003-boolean-warnings-patch
+    options:
+      disableNameSuffixHash: true
+    files:
+      - 9003-boolean-warnings.patch
+  - name: 9004-policy-registration-patch
+    options:
+      disableNameSuffixHash: true
+    files:
+      - 9004-policy-registration.patch

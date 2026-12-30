@@ -29,6 +29,12 @@ secretMounts:
   - secretFullName: server-debug-patch
     mountPath: /patch/server-debug.patch
     subPath: server-debug.patch
+  - secretFullName: 9003-boolean-warnings-patch
+    mountPath: /patch/9003-boolean-warnings.patch
+    subPath: 9003-boolean-warnings.patch
+  - secretFullName: 9004-policy-registration-patch
+    mountPath: /patch/9004-policy-registration.patch
+    subPath: 9004-policy-registration.patch
 
 optional_config:
   rucio_ca_path: "/cvmfs/grid.cern.ch/etc/grid-security/certificates/"
